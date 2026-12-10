@@ -28,3 +28,9 @@ Catatan jujur kolaborasi manusia + AI untuk dasar bagian "Deklarasi AI" di `READ
 ### Fase 3 — Performa
 - **Dibantu AI**: skrip pengukuran repeatable, pengambilan baseline/`EXPLAIN`, dan migrasi partial index setelah baseline.
 - **Keputusan kandidat**: mengukur sebelum index; memilih partial index khusus `SUBMITTED` karena query benchmark selalu memakai filter status tersebut.
+
+### Fase 4 — Tes otomatis
+- **Dibantu AI**: empat integration test API untuk R2/R3, R4/R6, S2, dan S4.
+- **Koreksi nyata**: AI pertama kali mengimpor `QuarkusTest` dari `io.quarkus.test.QuarkusTest`; kompilasi gagal karena annotation ada di `io.quarkus.test.junit.QuarkusTest`. Disadari dari output `./mvnw test`, lalu import dikoreksi.
+- **Koreksi nyata**: AI mengusulkan Testcontainers. Dependency bawaan Quarkus memakai Testcontainers 1.20.1 yang gagal berbicara ke Docker Desktop 29/API minimum 1.44 di lingkungan ini, meskipun Docker Compose berjalan. Dipilih integration test ke PostgreSQL/MongoDB dari `docker compose up` agar `./mvnw test` tetap dapat diverifikasi; risiko ketergantungan service dicatat untuk README.
+- **Koreksi nyata**: AI meng-cast hasil JSON numeric Rest Assured langsung ke `Long`; id kecil diparse sebagai `Integer` dan tiga test gagal. Diperbaiki dengan `((Number) value).longValue()`.
