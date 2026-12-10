@@ -21,3 +21,7 @@
    - Selain `updated_at DESC` yang diwajibkan kontrak, memakai `id DESC` sebagai tie-break agar pagination offset stabil saat beberapa inspeksi memiliki `updated_at` sama.
 10. **PUT E3 menggantikan items sepenuhnya**:
    - `items[]` pada payload menjadi seluruh set item baru. Item lama yang tidak dikirim dihapus; saat `has_key` berubah menjadi `false`, validasi R2 hanya berlaku atas item pada payload pengganti.
+11. **Actor audit E7**:
+   - `actor` memakai `device_id`; bila tidak dikirim/kosong, nilainya `unknown-device`. `meta` menyimpan paling sedikit `client_id`, `result`, serta `server_version`/`server_status` atau errors bila ada.
+12. **Transaksi dan audit E7**:
+   - Satu item diproses `REQUIRES_NEW`, sehingga kegagalan data satu item tidak membatalkan item lain. PostgreSQL commit lebih dulu, audit MongoDB ditulis best-effort setelahnya.

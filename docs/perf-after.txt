@@ -1,0 +1,45 @@
+# Performance After Submitted List Index
+
+## Dataset
+inspections=50005, submitted=45070
+
+## Index
+idx_inspections_submitted_updated_id ON inspections (updated_at DESC, id DESC) WHERE status = 'SUBMITTED'
+
+## E5 page=1
+URL: http://localhost:8080/api/v1/inspections?status=SUBMITTED&limit=20&page=1
+Runs (ms): 457.85, 12.25, 9.93, 9.07, 8.89, 8.65, 9.34
+Median (ms): 9.34
+
+## E5 page=2000
+URL: http://localhost:8080/api/v1/inspections?status=SUBMITTED&limit=20&page=2000
+Runs (ms): 19.84, 11.12, 10.36, 9.46, 9.63, 9.38, 9.38
+Median (ms): 9.63
+
+## EXPLAIN page=1
+                                                                           QUERY PLAN                                                                            
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.29..1.51 rows=20 width=67) (actual time=0.009..0.011 rows=20 loops=1)
+   Buffers: shared hit=3
+   ->  Index Scan using idx_inspections_submitted_updated_id on inspections  (cost=0.29..2757.00 rows=45056 width=67) (actual time=0.008..0.009 rows=20 loops=1)
+         Buffers: shared hit=3
+ Planning:
+   Buffers: shared hit=150
+ Planning Time: 0.351 ms
+ Execution Time: 0.022 ms
+(8 rows)
+
+
+## EXPLAIN page=2000
+                                                                             QUERY PLAN                                                                             
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2446.43..2447.66 rows=20 width=67) (actual time=3.958..3.959 rows=20 loops=1)
+   Buffers: shared hit=698
+   ->  Index Scan using idx_inspections_submitted_updated_id on inspections  (cost=0.29..2757.00 rows=45056 width=67) (actual time=0.009..3.165 rows=40000 loops=1)
+         Buffers: shared hit=698
+ Planning:
+   Buffers: shared hit=150
+ Planning Time: 0.334 ms
+ Execution Time: 3.971 ms
+(8 rows)
+

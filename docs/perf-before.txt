@@ -1,0 +1,54 @@
+# Performance Before Index
+
+## Dataset
+inspections=50005, submitted=45070
+
+## E5 page=1
+URL: http://localhost:8080/api/v1/inspections?status=SUBMITTED&limit=20&page=1
+Runs (ms): 143.94, 16.53, 13.70, 13.57, 14.38, 26.03, 43.99
+Median (ms): 16.53
+
+## E5 page=2000
+URL: http://localhost:8080/api/v1/inspections?status=SUBMITTED&limit=20&page=2000
+Runs (ms): 26.91, 17.70, 16.70, 16.58, 17.10, 16.58, 17.05
+Median (ms): 17.05
+
+## EXPLAIN page=1
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2434.99..2435.04 rows=20 width=67) (actual time=8.084..8.086 rows=20 loops=1)
+   Buffers: shared hit=617
+   ->  Sort  (cost=2434.99..2547.63 rows=45056 width=67) (actual time=8.083..8.084 rows=20 loops=1)
+         Sort Key: updated_at DESC, id DESC
+         Sort Method: top-N heapsort  Memory: 30kB
+         Buffers: shared hit=617
+         ->  Seq Scan on inspections  (cost=0.00..1236.06 rows=45056 width=67) (actual time=0.006..4.551 rows=45070 loops=1)
+               Filter: ((status)::text = 'SUBMITTED'::text)
+               Rows Removed by Filter: 4935
+               Buffers: shared hit=611
+ Planning:
+   Buffers: shared hit=130
+ Planning Time: 0.364 ms
+ Execution Time: 8.113 ms
+(14 rows)
+
+
+## EXPLAIN page=2000
+                                                         QUERY PLAN                                                          
+-----------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5005.31..5005.36 rows=20 width=67) (actual time=14.798..14.800 rows=20 loops=1)
+   Buffers: shared hit=617, temp read=437 written=454
+   ->  Sort  (cost=4905.36..5018.00 rows=45056 width=67) (actual time=12.042..14.045 rows=40000 loops=1)
+         Sort Key: updated_at DESC, id DESC
+         Sort Method: external merge  Disk: 3624kB
+         Buffers: shared hit=617, temp read=437 written=454
+         ->  Seq Scan on inspections  (cost=0.00..1236.06 rows=45056 width=67) (actual time=0.006..4.098 rows=45070 loops=1)
+               Filter: ((status)::text = 'SUBMITTED'::text)
+               Rows Removed by Filter: 4935
+               Buffers: shared hit=611
+ Planning:
+   Buffers: shared hit=130
+ Planning Time: 0.292 ms
+ Execution Time: 14.973 ms
+(14 rows)
+
