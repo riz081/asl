@@ -12,6 +12,10 @@ import com.inspection.dto.TransitionRequest;
 import com.inspection.dto.UpdateInspectionRequest;
 import com.inspection.exception.ApiException;
 import com.inspection.service.InspectionService;
+import com.inspection.service.AuditService;
+import com.inspection.service.SyncService;
+import com.inspection.dto.SyncRequest;
+import com.inspection.dto.SyncResponse;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
@@ -36,6 +40,12 @@ public class InspectionResource {
     @Inject
     InspectionService inspectionService;
 
+    @Inject
+    AuditService auditService;
+
+    @Inject
+    SyncService syncService;
+
     /** E2: buat inspeksi DRAFT. */
     @POST
     public Response create(CreateInspectionRequest request) {
@@ -45,6 +55,7 @@ public class InspectionResource {
         requireNotBlank(request.inspectorName(), "inspector_name");
         requirePresent(request.hasKey(), "has_key");
         InspectionResponse created = inspectionService.create(request);
+        auditService.appendBestEffort(created.id(), "CREATED", null, created.status(), "api", java.util.Map.of());
         return Response.status(Response.Status.CREATED)
                 .entity(ApiResponse.ok("Inspection created successfully", created))
                 .build();
@@ -97,8 +108,24 @@ public class InspectionResource {
         InspectionStatus target = InspectionStatus.parse(request.to())
                 .orElseThrow(() -> ApiException.badRequest("Validation failed", "to", "Unknown status value"));
         requireNotBlank(request.actor(), "actor");
+        String fromStatus = inspectionService.get(id).status();
+        InspectionResponse transitioned = inspectionService.transition(id, target, request.actor(), request.note());
+        java.util.Map<String, Object> meta = request.note() == null || request.note().isBlank()
+                ? java.util.Map.of()
+                : java.util.Map.of("note", request.note());
+        auditService.appendBestEffort(transitioned.id(), "STATUS_CHANGED", fromStatus, transitioned.status(), request.actor(), meta);
         return ApiResponse.ok("Inspection transitioned successfully",
-                inspectionService.transition(id, target, request.actor(), request.note()));
+                transitioned);
+    }
+
+    /** E7: sinkronisasi batch offline; setiap item diproses mandiri. */
+    @POST
+    @Path("/sync")
+    public ApiResponse<SyncResponse> sync(SyncRequest request) {
+        if (request == null || request.inspections() == null) {
+            throw ApiException.badRequest("Validation failed", "inspections", "inspections array is required");
+        }
+        return ApiResponse.ok("Inspections synchronized successfully", syncService.sync(request));
     }
 
     private static InspectionStatus parseStatus(String status) {
