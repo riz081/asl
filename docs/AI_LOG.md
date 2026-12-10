@@ -37,3 +37,7 @@ Catatan jujur kolaborasi manusia + AI untuk dasar bagian "Deklarasi AI" di `READ
 
 ### Koreksi error handling
 - **Koreksi nyata**: mapper global `ExceptionMapper<Exception>` juga menangkap `NotFoundException` framework untuk URL yang tidak memiliki resource, lalu salah mengubahnya menjadi HTTP 500. Diperbaiki dengan mempertahankan status `WebApplicationException`; URL seperti `/` sekarang memberi 404 envelope standar.
+
+### Fase 5 — Frontend
+- **Dibantu AI**: struktur Vite/React/TypeScript, route form, custom API hook, types, validasi klien R2/R3, state loading/error/toast, dan CSS responsif tanpa UI library.
+- **Koreksi nyata**: konfigurasi awal tidak menyertakan `src/vite-env.d.ts`; TypeScript gagal mengenali `import.meta.env` dan import CSS. Diperbaiki dengan referensi `vite/client`, lalu `npm run build` berhasil.
