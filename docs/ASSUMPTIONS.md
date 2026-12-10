@@ -17,3 +17,7 @@
    - `inspector_name` (E2/E3/E7) dan `actor` (E6) wajib non-blank (`400`). `note` pada E6 bersifat opsional.
 8. **Lokasi `checklist.json`**:
    - Salinan tersedia di root repo (`checklist.json`) sesuai struktur submission dan di `backend/src/main/resources/checklist.json` agar langsung terbaca dari classpath saat build container.
+9. **Urutan list E5**:
+   - Selain `updated_at DESC` yang diwajibkan kontrak, memakai `id DESC` sebagai tie-break agar pagination offset stabil saat beberapa inspeksi memiliki `updated_at` sama.
+10. **PUT E3 menggantikan items sepenuhnya**:
+   - `items[]` pada payload menjadi seluruh set item baru. Item lama yang tidak dikirim dihapus; saat `has_key` berubah menjadi `false`, validasi R2 hanya berlaku atas item pada payload pengganti.

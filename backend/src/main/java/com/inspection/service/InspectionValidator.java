@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import com.inspection.domain.Checklist;
+import com.inspection.domain.ItemCondition;
 import com.inspection.domain.InspectionStatus;
 import com.inspection.domain.Vehicle;
 import com.inspection.dto.ApiError;
@@ -16,11 +17,7 @@ import com.inspection.repository.VehicleRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-/**
- * KERANGKA aturan bisnis R1-R5 (R2/R3 sudah ada TODO eksplisit untuk diisi).
- * Kontrak: R1 point_code/condition/vehicle_id valid, R2 ENGINE tanpa kunci,
- * R3 note/foto wajib, R5 14 titik lengkap saat SUBMITTED.
- */
+/** Aturan bisnis R1-R5 untuk payload inspeksi. */
 @ApplicationScoped
 public class InspectionValidator {
 
@@ -47,27 +44,48 @@ public class InspectionValidator {
             List<InspectionItemRequest> items, InspectionStatus targetStatus) {
         List<ApiError> errors = new ArrayList<>();
         Set<String> sentCodes = new HashSet<>();
+        Set<String> validCodes = checklist.pointsFor(vehicleType).stream()
+                .map(Checklist.Point::pointCode)
+                .collect(java.util.stream.Collectors.toSet());
 
         for (InspectionItemRequest item : items) {
-            String field = "items." + item.pointCode();
+            if (item == null) {
+                errors.add(new ApiError("items", "Item must not be null"));
+                continue;
+            }
+            String pointCode = item.pointCode();
+            String field = pointCode == null || pointCode.isBlank() ? "items" : "items." + pointCode;
+            if (pointCode == null || pointCode.isBlank() || !validCodes.contains(pointCode)) {
+                errors.add(new ApiError(field, "Unknown point_code"));
+                continue;
+            }
+            if (!sentCodes.add(pointCode)) {
+                errors.add(new ApiError(field, "Duplicate point_code"));
+                continue;
+            }
 
-            // TODO(R1): pastikan point_code ada di checklist untuk vehicleType
-            //           (checklist.pointsFor(vehicleType)); selain itu tambahkan
-            //           errors.add(new ApiError("items." + item.pointCode(), "Unknown point_code"))
-            //           dan lanjut ke item berikutnya.
-            // TODO(R1): condition wajib diisi (null -> error "condition is required").
-            // TODO(R1): point_code duplikat dalam satu request -> error.
-            // TODO(R2): bila hasKey == false dan checklist menandai point ini section ENGINE,
-            //           condition wajib NOT_INSPECTABLE.
-            // TODO(R3): NOT_INSPECTABLE wajib note non-blank;
-            //           MAJOR_DAMAGE wajib photo_refs minimal satu.
-
-            sentCodes.add(item.pointCode());
+            ItemCondition condition = ItemCondition.parse(item.condition()).orElse(null);
+            if (condition == null) {
+                errors.add(new ApiError(field, "Invalid condition"));
+                continue;
+            }
+            if (!hasKey && checklist.isEnginePoint(pointCode) && condition != ItemCondition.NOT_INSPECTABLE) {
+                errors.add(new ApiError(field, "ENGINE point must be NOT_INSPECTABLE when has_key is false"));
+            }
+            if (condition == ItemCondition.NOT_INSPECTABLE && (item.note() == null || item.note().isBlank())) {
+                errors.add(new ApiError(field, "NOT_INSPECTABLE requires note"));
+            }
+            if (condition == ItemCondition.MAJOR_DAMAGE && item.photoRefsOrEmpty().isEmpty()) {
+                errors.add(new ApiError(field, "MAJOR_DAMAGE requires at least one photo_ref"));
+            }
         }
 
-        // TODO(R5): bila targetStatus == SUBMITTED, setiap titik checklist untuk vehicleType
-        //           wajib ada di sentCodes; untuk tiap titik yang kurang tambahkan
-        //           errors.add(new ApiError("items." + point.pointCode(), "Point is required for SUBMITTED")).
+        if (targetStatus == InspectionStatus.SUBMITTED) {
+            checklist.pointsFor(vehicleType).stream()
+                    .filter(point -> !sentCodes.contains(point.pointCode()))
+                    .forEach(point -> errors.add(new ApiError("items." + point.pointCode(),
+                            "Point is required for SUBMITTED")));
+        }
 
         return errors;
     }
