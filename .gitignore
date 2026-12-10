@@ -1,0 +1,21 @@
+.env
+AGENTS.md
+SUBMISSION_TEMPLATE.md
+
+# Java / Maven
+backend/target/
+backend/.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.local
+
+# OS / IDE
+.DS_Store
+.idea/
+*.iml
+.vscode/
