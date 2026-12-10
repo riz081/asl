@@ -8,6 +8,7 @@ import com.inspection.dto.ApiError;
 import com.inspection.dto.ApiResponse;
 
 import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.WebApplicationException;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
 
@@ -19,6 +20,15 @@ public class ApiExceptionMapper implements ExceptionMapper<Exception> {
     public Response toResponse(Exception exception) {
         if (exception instanceof ApiException api) {
             return build(api.status(), api.getMessage(), api.errors());
+        }
+        if (exception instanceof WebApplicationException webException) {
+            int status = webException.getResponse().getStatus();
+            String message = switch (status) {
+                case 400 -> "Bad request";
+                case 404 -> "Resource not found";
+                default -> "Request failed";
+            };
+            return build(status, message, List.of());
         }
         if (exception instanceof MismatchedInputException mismatch) {
             return build(400, "Invalid request body", List.of(fieldError(mismatch)));
