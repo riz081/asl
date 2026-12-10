@@ -20,4 +20,4 @@ INSERT INTO vehicles (id, plate_number, type, brand, model, year) VALUES
     (19, 'B 1019 ABC', 'CAR', 'Toyota',     'Yaris',    2022),
     (20, 'B 1020 ABC', 'CAR', 'Honda',      'Civic',    2023);
 
-SELECT setval(pg_get_serial_sequence('vehicles', 'id'), (SELECT MAX(id) FROM vehicles));
+SELECT setval('vehicles_id_seq', (SELECT MAX(id) FROM vehicles));
