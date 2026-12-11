@@ -25,7 +25,8 @@ export function InspectionForm() {
   const [toast, setToast] = useState('')
   const [clientErrors, setClientErrors] = useState<ApiError[]>([])
 
-  const readOnly = status === 'APPROVED'
+  const editable = status === 'DRAFT' || status === 'RECHECK'
+  const readOnly = !editable
   const errors = [...clientErrors, ...api.errors]
   const errorFor = (field: string) => errors.find((error) => error.field === field)?.reason
 
@@ -51,6 +52,12 @@ export function InspectionForm() {
     // Load once when route id changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(''), 4_000)
+    return () => window.clearTimeout(timer)
+  }, [toast])
 
   const selectedVehicle = useMemo(() => vehicles.find((vehicle) => vehicle.id === vehicleId), [vehicles, vehicleId])
 
@@ -134,7 +141,15 @@ export function InspectionForm() {
       <div className="status-row"><span className={`status status-${status.toLowerCase()}`}>{status}</span>{version && <span>Versi {version}</span>}</div>
     </header>
 
-    {toast && <div className="toast" role="status">{toast}<button onClick={() => setToast('')}>×</button></div>}
+    {toast && <div className="toast" role="status" aria-live="polite">
+      <span>{toast}</span>
+      <button type="button" aria-label="Tutup notifikasi" onClick={() => setToast('')}>×</button>
+    </div>}
+    {readOnly && <div className="locked-notice" role="note">
+      {status === 'SUBMITTED'
+        ? 'Inspeksi sudah disubmit dan menunggu keputusan supervisor. Data tidak dapat diubah.'
+        : 'Inspeksi sudah disetujui dan bersifat final.'}
+    </div>}
     <section className="form-card">
       <div className="form-grid">
         <label>Kendaraan

@@ -41,3 +41,4 @@ Catatan jujur kolaborasi manusia + AI untuk dasar bagian "Deklarasi AI" di `READ
 ### Fase 5 — Frontend
 - **Dibantu AI**: struktur Vite/React/TypeScript, route form, custom API hook, types, validasi klien R2/R3, state loading/error/toast, dan CSS responsif tanpa UI library.
 - **Koreksi nyata**: konfigurasi awal tidak menyertakan `src/vite-env.d.ts`; TypeScript gagal mengenali `import.meta.env` dan import CSS. Diperbaiki dengan referensi `vite/client`, lalu `npm run build` berhasil.
+- **Koreksi hasil uji manual kandidat**: notifikasi dirender dekat header sehingga tidak terlihat saat pengguna berada di bawah form, dan status `SUBMITTED` masih tampak editable. Toast diubah menjadi fixed + auto-dismiss, sedangkan hanya `DRAFT`/`RECHECK` yang kini editable sesuai R6.
